@@ -1,0 +1,29 @@
+# ==============================================================================
+# BitLocker Audit Security GitIgnore
+# Prevents sensitive customer evidence and BitLocker recovery keys from leaking
+# ==============================================================================
+
+# Evidence TXT files (CRITICAL: Contains real 48-digit Recovery Passwords)
+*.txt
+*_ไม่ครบ.txt
+*_ครบ.txt
+*_ไม่มี.txt
+BitLocker_Audit_*.txt
+
+# Log and temporary files
+*.log
+*.tmp
+*.bak
+*.dmp
+
+# PowerShell session transcripts
+*.transcript
+
+# OS metadata & caches
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# IDE configuration
+.vscode/
+.idea/
