@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     End-to-End Simulation Test Suite for BitLocker-C-Audit.ps1
 .DESCRIPTION
@@ -374,7 +374,8 @@ finally {
 # ----------------------------------------------------------------------
 # E2E TEST 5: Source of Truth - Old TXT says ครบ, actual C: is 47%
 # ----------------------------------------------------------------------
-Write-Host "`n--- Scenario 5: Old TXT says ครบ, actual C: is 47% ---" -ForegroundColor Yellow
+$thCompleteLabel = (-join [char[]]@(0x0E04, 0x0E23, 0x0E1A))
+Write-Host "`n--- Scenario 5: Old TXT says $thCompleteLabel, actual C: is 47% ---" -ForegroundColor Yellow
 
 $tempOldTxt = [System.IO.Path]::GetFullPath((Join-Path $env:TEMP "Customer_Evidence_ครบ.txt"))
 [System.IO.File]::WriteAllText($tempOldTxt, "Final Result: COMPLETE`nStatus: ครบ 100%")

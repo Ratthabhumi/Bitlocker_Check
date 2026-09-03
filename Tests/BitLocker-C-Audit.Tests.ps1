@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Comprehensive Unit & Integration Test Suite for BitLocker-C-Audit.ps1
 .DESCRIPTION
@@ -18,6 +18,10 @@ $ErrorActionPreference = "Stop"
 # Test results counter
 $global:PassedTests = 0
 $global:FailedTests = 0
+
+# Unicode constants for Thai labels to guarantee encoding independence
+$TH_INCOMPLETE = (-join [char[]]@(0x0E44, 0x0E21, 0x0E48, 0x0E04, 0x0E23, 0x0E1A)) # "ไม่ครบ"
+$TH_COMPLETE   = (-join [char[]]@(0x0E04, 0x0E23, 0x0E1A))                         # "ครบ"
 
 function Assert-Equal {
     param($Actual, $Expected, [string]$TestName)
@@ -245,35 +249,35 @@ $tempTestDir = [System.IO.Path]::GetFullPath((Join-Path -Path $env:TEMP -ChildPa
 [void][System.IO.Directory]::CreateDirectory($tempTestDir)
 
 try {
-    # Case 4A: 0 TXT files matching TESTPC01 with default Site -> Creates 25S-XXX_TESTPC01_ไม่ครบ.txt
+    # Case 4A: 0 TXT files matching TESTPC01 with default Site -> Creates 25S-XXX_TESTPC01_${TH_INCOMPLETE}.txt
     $res0Txt = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $tempTestDir -ComputerName "TESTPC01"
-    $expected0 = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-XXX_TESTPC01_ไม่ครบ.txt"))
-    Assert-Equal ([System.IO.Path]::GetFullPath($res0Txt)) $expected0 "TXT Resolution: 0 matching files + default Site -> 25S-XXX_TESTPC01_ไม่ครบ.txt"
+    $expected0 = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-XXX_TESTPC01_${TH_INCOMPLETE}.txt"))
+    Assert-Equal ([System.IO.Path]::GetFullPath($res0Txt)) $expected0 "TXT Resolution: 0 matching files + default Site -> 25S-XXX_TESTPC01_${TH_INCOMPLETE}.txt"
 
-    # Case 4A2: 0 TXT files matching TESTPC01 with explicit -Site '25S-A729' -> Creates 25S-A729_TESTPC01_ไม่ครบ.txt
+    # Case 4A2: 0 TXT files matching TESTPC01 with explicit -Site '25S-A729' -> Creates 25S-A729_TESTPC01_${TH_INCOMPLETE}.txt
     $resSiteTxt = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $tempTestDir -ComputerName "TESTPC01" -Site "25S-A729"
-    $expectedSite = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_TESTPC01_ไม่ครบ.txt"))
-    Assert-Equal ([System.IO.Path]::GetFullPath($resSiteTxt)) $expectedSite "TXT Resolution: 0 matching files + -Site '25S-A729' -> 25S-A729_TESTPC01_ไม่ครบ.txt"
+    $expectedSite = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_TESTPC01_${TH_INCOMPLETE}.txt"))
+    Assert-Equal ([System.IO.Path]::GetFullPath($resSiteTxt)) $expectedSite "TXT Resolution: 0 matching files + -Site '25S-A729' -> 25S-A729_TESTPC01_${TH_INCOMPLETE}.txt"
 
-    # Case 4B: Exactly 1 matching file 25S-A729_PW0H1GWN_ไม่ครบ.txt (even when OTHER machine files exist!)
-    $existingOtherPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A730_OTHERPC_ครบ.txt"))
-    $existingTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_ไม่ครบ.txt"))
+    # Case 4B: Exactly 1 matching file 25S-A729_PW0H1GWN_${TH_INCOMPLETE}.txt (even when OTHER machine files exist!)
+    $existingOtherPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A730_OTHERPC_${TH_COMPLETE}.txt"))
+    $existingTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_${TH_INCOMPLETE}.txt"))
     [System.IO.File]::WriteAllText($existingOtherPc, "Other PC Content")
     [System.IO.File]::WriteAllText($existingTargetPc, "Old Target PC Content")
     
     $resTarget = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $tempTestDir -ComputerName "PW0H1GWN"
-    Assert-Equal ([System.IO.Path]::GetFullPath($resTarget)) $existingTargetPc "TXT Resolution: Automatically matched 25S-A729_PW0H1GWN_ไม่ครบ.txt without renaming"
+    Assert-Equal ([System.IO.Path]::GetFullPath($resTarget)) $existingTargetPc "TXT Resolution: Automatically matched 25S-A729_PW0H1GWN_${TH_INCOMPLETE}.txt without renaming"
 
-    # Case 4B2: Operator-renamed file 25S-A729_PW0H1GWN_ครบ.txt -> automatically matched on subsequent run
+    # Case 4B2: Operator-renamed file 25S-A729_PW0H1GWN_${TH_COMPLETE}.txt -> automatically matched on subsequent run
     Remove-Item $existingTargetPc -Force -ErrorAction SilentlyContinue
-    $renamedTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_ครบ.txt"))
+    $renamedTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_${TH_COMPLETE}.txt"))
     [System.IO.File]::WriteAllText($renamedTargetPc, "Certified Content")
 
     $resRenamed = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $tempTestDir -ComputerName "PW0H1GWN"
-    Assert-Equal ([System.IO.Path]::GetFullPath($resRenamed)) $renamedTargetPc "TXT Resolution: Automatically matched operator-renamed 25S-A729_PW0H1GWN_ครบ.txt by ComputerName"
+    Assert-Equal ([System.IO.Path]::GetFullPath($resRenamed)) $renamedTargetPc "TXT Resolution: Automatically matched operator-renamed 25S-A729_PW0H1GWN_${TH_COMPLETE}.txt by ComputerName"
 
     # Case 4C: >1 files matching the SAME computer name -> Throws STOP error, requires -OutputPath
-    $duplicateTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_ไม่ครบ.txt"))
+    $duplicateTargetPc = [System.IO.Path]::GetFullPath((Join-Path $tempTestDir "25S-A729_PW0H1GWN_${TH_INCOMPLETE}.txt"))
     [System.IO.File]::WriteAllText($duplicateTargetPc, "Duplicate Content")
     $threwMultiError = $false
     try {
@@ -665,7 +669,7 @@ $group10Dir = [System.IO.Path]::GetFullPath((Join-Path -Path $env:TEMP -ChildPat
 try {
     # 10A: New file creation creates _ไม่ครบ.txt and never _ไม่มี.txt
     $newFilePath = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $group10Dir -ComputerName "LABPC01" -Site "25S-A729"
-    Assert-True ($newFilePath.EndsWith("25S-A729_LABPC01_ไม่ครบ.txt")) "Operator Label: New file resolves with _ไม่ครบ.txt"
+    Assert-True ($newFilePath.EndsWith("25S-A729_LABPC01_${TH_INCOMPLETE}.txt")) "Operator Label: New file resolves with _ไม่ครบ.txt"
     Assert-True ($newFilePath -notmatch "ไม่มี") "Operator Label: New file NEVER contains 'ไม่มี'"
 
     # Write initial run evidence
@@ -711,11 +715,11 @@ try {
 
     # 10D: Script NEVER renames _ไม่ครบ.txt to _ครบ.txt automatically
     Assert-True (Test-Path -LiteralPath $newFilePath) "Append Semantics: Original _ไม่ครบ.txt still exists"
-    $renamedCandidate = Join-Path $group10Dir "25S-A729_LABPC01_ครบ.txt"
+    $renamedCandidate = Join-Path $group10Dir "25S-A729_LABPC01_${TH_COMPLETE}.txt"
     Assert-True (-not (Test-Path -LiteralPath $renamedCandidate)) "Append Semantics: Script did NOT automatically rename file to _ครบ.txt"
 
     # 10E: Operator Manually Renames to _ครบ.txt -> Next Run Finds and Appends
-    Rename-Item -LiteralPath $newFilePath -NewName "25S-A729_LABPC01_ครบ.txt"
+    Rename-Item -LiteralPath $newFilePath -NewName "25S-A729_LABPC01_${TH_COMPLETE}.txt"
     $resolvedAfterManualRename = Resolve-OutputTxtPath -SpecifiedPath "" -ScriptDirectory $group10Dir -ComputerName "LABPC01"
     Assert-Equal ([System.IO.Path]::GetFullPath($resolvedAfterManualRename)) ([System.IO.Path]::GetFullPath($renamedCandidate)) "Append Semantics: Rerun automatically finds operator-renamed _ครบ.txt by ComputerName"
 

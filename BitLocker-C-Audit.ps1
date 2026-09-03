@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Portable BitLocker C: Audit and Completion Script.
 .DESCRIPTION
@@ -48,6 +48,13 @@ Set-Variable -Name TARGET_DRIVE -Value "C:" -Option ReadOnly -Scope Script
 $Script:ActionLog = [System.Collections.Generic.List[string]]::new()
 $Script:CommandTranscript = [System.Collections.Generic.List[PSCustomObject]]::new()
 $Script:IsCancelled = $false
+
+# Thai status label constants defined via explicit Unicode code points to guarantee
+# 100% encoding independence on any Windows code page (Thai CP874, English CP1252, etc.)
+$Script:STATUS_INCOMPLETE_TH = (-join [char[]]@(0x0E44, 0x0E21, 0x0E48, 0x0E04, 0x0E23, 0x0E1A)) # "ไม่ครบ"
+$Script:STATUS_COMPLETE_TH   = (-join [char[]]@(0x0E04, 0x0E23, 0x0E1A))                         # "ครบ"
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+$OutputEncoding = [System.Text.Encoding]::UTF8
 
 function Add-ActionLogEntry {
     param([string]$Message)
@@ -151,7 +158,7 @@ function Resolve-OutputTxtPath {
     elseif ($matchingFiles.Count -eq 0) {
         # No existing file found for this computer (Internal state: "ไม่มี")
         # Target filename uses Operator Review Label: <SITE>_<COMPUTERNAME>_ไม่ครบ.txt
-        $defaultFileName = "${effectiveSite}_${ComputerName}_ไม่ครบ.txt"
+        $defaultFileName = "${effectiveSite}_${ComputerName}_$($Script:STATUS_INCOMPLETE_TH).txt"
         $resolved = Join-Path -Path $ScriptDirectory -ChildPath $defaultFileName
         return $resolved
     }
