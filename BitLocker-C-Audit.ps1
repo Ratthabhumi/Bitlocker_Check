@@ -822,6 +822,17 @@ function Start-BitLockerAudit {
 
     # Step 7: Polling Loop (until 100%)
     if ($needsPolling) {
+        # Immediate Evidence Save: Commit initial evidence (including Recovery Key and in-progress status)
+        # to disk before entering the long-running polling loop. Ensures Recovery Key is immediately secured.
+        $initialInProgressResult = "INCOMPLETE (Encryption in Progress: $($initialStatus.PercentageEncrypted)%)"
+        Write-AuditEvidenceFile -FilePath $resolvedTxtPath `
+                                -InitialStatus $initialStatus `
+                                -Protectors $currentProtectors `
+                                -ActionLog $Script:ActionLog `
+                                -FinalStatus $initialStatus `
+                                -FinalResult $initialInProgressResult `
+                                -Note "Initial evidence saved before monitoring. BitLocker encryption is actively progressing."
+
         $startTime = [System.DateTime]::UtcNow
         Write-Host "`n--- Beginning Polling Loop (Press Ctrl+C to cancel safely) ---" -ForegroundColor Yellow
 
