@@ -23,8 +23,9 @@ A portable field automation tool designed to audit, enforce, and verify BitLocke
 ## 📁 Repository Structure
 
 ```text
-├── BitLocker-C-Audit.ps1          # Core BitLocker audit controller script
-├── Run-BitLocker-Audit.bat        # UAC elevation launcher for field operators
+├── BitLocker-C-Audit.bat          # Standalone All-in-One launcher & audit engine (Single-file field deployment)
+├── BitLocker-C-Audit.ps1          # Core BitLocker audit controller script (Modular)
+├── Run-BitLocker-Audit.bat        # UAC elevation launcher for modular deployment
 ├── Tests/
 │   ├── BitLocker-C-Audit.Tests.ps1     # Unit, logic, security, and invariant tests (74 tests)
 │   └── BitLocker-C-Audit.E2E.Tests.ps1 # End-to-End lifecycle simulation scenarios (25 tests)
@@ -37,7 +38,11 @@ A portable field automation tool designed to audit, enforce, and verify BitLocke
 
 ## 🚀 Usage
 
-### Running in Field / Lab
+### Option A: Standalone All-in-One (Recommended for Field Operators)
+Copy only `BitLocker-C-Audit.bat` to your target directory (e.g. USB drive or log folder) and **Double-click** it.
+It automatically requests Administrator elevation, sets UTF-8 encoding, commits the Recovery Key immediately, and executes the audit without needing any companion `.ps1` file.
+
+### Option B: Modular Execution
 Right-click `Run-BitLocker-Audit.bat` and select **Run as Administrator**, or launch from an elevated PowerShell console:
 
 ```powershell
