@@ -1,73 +1,82 @@
-# BitLocker C: Audit & Completion Utility
+# BitLocker C: audit
 
-A portable field automation tool designed to audit, enforce, and verify BitLocker drive encryption on volume `C:` for Windows customer machines, deployable via USB Flash Drive.
+A Windows tool, run from a USB drive, that turns on BitLocker for drive `C:`, waits for encryption to finish, and saves a text file as evidence of the result.
 
----
+## Problem
 
-## 🔒 Safety & Security Invariants
+Encrypting a batch of customer machines by hand means repeating the same steps on each one: check the status, add a recovery password, start encryption, restart, check again, and write everything down. It is easy to miss a step or lose a recovery key. This tool does the steps in a fixed order and saves the evidence, including the recovery key, before the long wait begins.
 
-- **Strict Target Scope (C: ONLY):** Hardcoded and restricted to volume `C:`. Modifying any other drive (`D-Z:`) is strictly blocked with security exceptions.
-- **5-Point Complete Criteria:**
-  1. Target Drive: `C:`
-  2. Percentage Encrypted: `100.0%`
-  3. Conversion Status: `Fully Encrypted`
-  4. Recovery Password Protector: `YES`
-  5. Protection Status: `Protection On`
-- **Interactive Restart Enforcement:** If Windows requires a hardware test, the script saves evidence first, prompts for confirmation, and requires an explicit `ENTER` keypress. Silent or automated reboots are strictly forbidden.
-- **Zero Rollback Policy:** Exiting with `Q` or `Ctrl+C` cleanly aborts the script without modifying BitLocker state or disabling encryption.
-- **Strict Append Semantics:** Existing evidence files are matched by ComputerName and appended with a `NEW AUDIT RUN` divider. Historical bytes are preserved intact without automated truncation or renaming.
-- **Operator Review Label Architecture:** Newly created evidence files start with the suffix `_ไม่ครบ.txt`. The operator independently reviews live `manage-bde` status before manually renaming to `_ครบ.txt`.
+## How it works
 
----
-
-## 📁 Repository Structure
-
-```text
-├── BitLocker-C-Audit.bat          # Standalone All-in-One launcher & audit engine (Single-file field deployment)
-├── BitLocker-C-Audit.ps1          # Core BitLocker audit controller script (Modular)
-├── Run-BitLocker-Audit.bat        # UAC elevation launcher for modular deployment
-├── Tests/
-│   ├── BitLocker-C-Audit.Tests.ps1     # Unit, logic, security, and invariant tests (74 tests)
-│   └── BitLocker-C-Audit.E2E.Tests.ps1 # End-to-End lifecycle simulation scenarios (25 tests)
-├── .gitattributes                 # Windows CRLF line-ending enforcement
-├── .gitignore                     # Leak prevention (blocks *.txt evidence and logs)
-└── README.md                      # Project documentation
+```mermaid
+flowchart TD
+    start["Run as administrator"] --> status["Read the live status of C:"]
+    status --> key{"Recovery password<br>exists?"}
+    key -->|no| add["Add one"]
+    key -->|yes| state
+    add --> state{"Already encrypted?"}
+    state -->|yes| verify["Read the status again<br>and check five conditions"]
+    state -->|encrypting| save
+    state -->|no| on["Turn BitLocker on"]
+    on -->|restart needed| ask["Save evidence, then ask<br>before restarting"]
+    on -->|started| save["Save evidence"]
+    save --> wait["Check progress until 100%"]
+    wait --> verify
+    verify --> result["Write the final result"]
 ```
 
----
+A machine counts as **complete** only when all five are true: the drive is `C:`, it is 100% encrypted, its status is "Fully Encrypted", it has a recovery password, and protection is on.
 
-## 🚀 Usage
+## Safety rules
 
-### Option A: Standalone All-in-One (Recommended for Field Operators)
-Copy only `BitLocker-C-Audit.bat` to your target directory (e.g. USB drive or log folder) and **Double-click** it.
-It automatically requests Administrator elevation, sets UTF-8 encoding, commits the Recovery Key immediately, and executes the audit without needing any companion `.ps1` file.
+- It only works on `C:`. A command for any other drive is blocked with an error.
+- It never restarts the computer by itself. The operator has to press Enter.
+- Cancelling with `Q` or `Ctrl+C` stops the script. It does not decrypt the drive or turn protection off, and Windows may carry on encrypting in the background.
+- An existing recovery password is kept. The tool does not add a second one.
+- Evidence files are added to, never overwritten or renamed. New ones end in `_ไม่ครบ.txt` ("incomplete"), and the operator renames the file after checking the machine.
 
-### Option B: Modular Execution
-Right-click `Run-BitLocker-Audit.bat` and select **Run as Administrator**, or launch from an elevated PowerShell console:
+> **The evidence files contain real recovery keys.** Store them like passwords. `.gitignore` blocks every `.txt` file so they cannot be committed by accident.
+
+## Requirements
+
+Windows with BitLocker (`manage-bde`), Windows PowerShell, and administrator rights.
+
+## Usage
+
+**One file.** Copy `BitLocker-C-Audit.bat` to the USB drive and double-click it. It asks for administrator rights and needs no other file.
+
+**Script version.** Run `Run-BitLocker-Audit.bat`, or from an elevated PowerShell window:
 
 ```powershell
 .\BitLocker-C-Audit.ps1
+
+# With a site code for the evidence file name (default: 25S-XXX)
+.\BitLocker-C-Audit.ps1 -Site "SITE-01"
+
+# With an exact file for the evidence
+.\BitLocker-C-Audit.ps1 -OutputPath "D:\Audits\Audit_PC-01.txt"
 ```
 
-#### Optional Parameters
-```powershell
-# Specify a known site identifier (defaults to 25S-XXX if omitted)
-.\BitLocker-C-Audit.ps1 -Site "25S-A729"
-
-# Specify an explicit output evidence path
-.\BitLocker-C-Audit.ps1 -OutputPath "D:\Audits\Audit_PW0H1GWN.txt"
-```
-
----
-
-## 🧪 Running Automated Tests
-
-Run the full 99-test regression suite locally:
+## Tests
 
 ```powershell
-# Unit, Security, and Invariant Tests (74 tests)
-powershell.exe -ExecutionPolicy Bypass -File ".\Tests\BitLocker-C-Audit.Tests.ps1"
-
-# End-to-End Simulation Tests (25 tests)
-powershell.exe -ExecutionPolicy Bypass -File ".\Tests\BitLocker-C-Audit.E2E.Tests.ps1"
+powershell.exe -ExecutionPolicy Bypass -File ".\Tests\BitLocker-C-Audit.Tests.ps1"       # 74 unit and safety tests
+powershell.exe -ExecutionPolicy Bypass -File ".\Tests\BitLocker-C-Audit.E2E.Tests.ps1"   # 25 simulated runs
 ```
+
+The end-to-end tests simulate `manage-bde`, so they do not encrypt a real drive. There is no CI. Run both on Windows before changing the script.
+
+## Limitations
+
+- Only drive `C:`.
+- The status is read from the text that `manage-bde` prints, which the parser expects in English.
+- Evidence is a local text file. Nothing is sent to a server or to Active Directory.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `BitLocker-C-Audit.bat` | Everything in one file, for field use |
+| `BitLocker-C-Audit.ps1` | The same audit as a script |
+| `Run-BitLocker-Audit.bat` | Starts the script with administrator rights |
+| `Tests/` | Unit tests and simulated runs |
